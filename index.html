@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Untuk Bi</title>
+
+<!-- FONT MIRIP BRYNDAN WRITE -->
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+*{
+  box-sizing:border-box;
+  font-family:'Caveat', cursive;
+}
+
+body{
+  margin:0;
+  background:black;
+  color:#f2f2f2;
+  overflow:hidden;
+}
+
+/* ===== PAGE SYSTEM ===== */
+.page{
+  position:fixed;
+  inset:0;
+  display:none;
+  background-size:cover;
+  background-position:center;
+}
+.page.active{display:block}
+
+.overlay{
+  position:absolute;
+  inset:0;
+  background:rgba(0,0,0,.35);
+}
+
+.content{
+  position:relative;
+  z-index:2;
+  height:100%;
+  padding:30px 20px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+}
+
+/* ===== BUTTON GLASS ===== */
+button{
+  margin-top:24px;
+  padding:10px 28px;
+  border-radius:30px;
+  border:1px solid rgba(255,255,255,.35);
+  background:rgba(255,255,255,.18);
+  backdrop-filter:blur(10px);
+  color:white;
+  cursor:pointer;
+}
+
+button.small{
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  padding:8px 18px;
+}
+
+/* ===== GAME ===== */
+.memory-game{
+  display:grid;
+  grid-template-columns:repeat(3,90px);
+  gap:16px;
+  margin:30px auto;
+  perspective:1000px;
+}
+
+.card{
+  width:90px;
+  height:120px;
+  background:rgba(255,255,255,.18);
+  border-radius:14px;
+  cursor:pointer;
+  position:relative;
+  transform-style:preserve-3d;
+  transition:.45s;
+}
+
+.card::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:14px;
+  background:rgba(255,255,255,.25);
+  backface-visibility:hidden;
+}
+
+.card::after{
+  content:attr(data-card);
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:42px;
+  background:rgba(255,255,255,.15);
+  border-radius:14px;
+  transform:rotateY(180deg);
+  backface-visibility:hidden;
+}
+
+.card.flip{transform:rotateY(180deg)}
+
+.card.matched{
+  background:rgba(20,40,90,.85); /* BIRU NAVY */
+  pointer-events:none;
+}
+
+/* ===== CHECKLIST ===== */
+.checklist{
+  text-align:left;
+  margin-top:20px;
+}
+.checklist label{
+  display:block;
+  margin:10px 0;
+}
+</style>
+</head>
+
+<body>
+
+<!-- PAGE 1 — NOTIFIKASI -->
+<div class="page active" id="p1" style="background-image:url('https://i.imgur.com/CVY48dq.jpeg')">
+  <div class="overlay"></div>
+  <div class="content">
+    <p>
+      Hi, Bi.<br><br>
+      Ada sesuatu dari aku.<br><br>
+      Pelan-pelan aja bacanya.<br>
+      Ini cuma tentang kita,<br>
+      dan semua yang pernah kita lewati.
+    </p>
+    <button onclick="go('p2')">Lanjut</button>
+  </div>
+</div>
+
+<!-- PAGE 2 — GAME -->
+<div class="page" id="p2" style="background-image:url('https://i.imgur.com/CVY48dq.jpeg')">
+  <div class="overlay"></div>
+  <div class="content">
+    <p>
+      Sebelum lanjut…<br><br>
+      Selesaikan game kecil ini ya.<br>
+      Anggap aja pemanasan.
+    </p>
+
+    <div class="memory-game" id="memoryGame">
+      <div class="card" data-card="🖤"></div>
+      <div class="card" data-card="🖤"></div>
+      <div class="card" data-card="🌑"></div>
+      <div class="card" data-card="🌑"></div>
+      <div class="card" data-card="🌊"></div>
+      <div class="card" data-card="🌊"></div>
+    </div>
+
+    <p id="gameStatus">Cocokkan semua kartu</p>
+  </div>
+</div>
+
+<!-- PAGE 3 — ALASAN -->
+<div class="page" id="p3" style="background-image:url('https://i.imgur.com/CVY48dq.jpeg')">
+  <div class="overlay"></div>
+  <div class="content">
+    <h3>Kenapa kamu buka ini?</h3>
+
+    <div class="checklist">
+      <label><input type="checkbox"> Penasaran</label>
+      <label><input type="checkbox"> Lagi kangen</label>
+      <label><input type="checkbox"> Lagi capek</label>
+      <label><input type="checkbox"> Karena ini dari kamu</label>
+      <label><input type="checkbox"> Nggak tahu, tapi pengin buka</label>
+    </div>
+
+    <button class="small" onclick="go('p4')">Masuk</button>
+  </div>
+</div>
+
+<script>
+function go(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* GAME LOGIC */
+(function(){
+  const cards=document.querySelectorAll('#memoryGame .card');
+  let first=null, second=null, lock=false, match=0;
+
+  cards.forEach(c=>c.style.order=Math.floor(Math.random()*6));
+
+  cards.forEach(card=>{
+    card.onclick=()=>{
+      if(lock || card===first || card.classList.contains('matched') || card.classList.contains('flip')) return;
+
+      card.classList.add('flip');
+
+      if(!first){
+        first=card;
+        return;
+      }
+
+      second=card;
+      lock=true;
+
+      if(first.dataset.card===second.dataset.card){
+        first.classList.add('matched');
+        second.classList.add('matched');
+        match++;
+        reset();
+
+        if(match===3){
+          document.getElementById('gameStatus').innerText="Semua terbuka.";
+          setTimeout(()=>go('p3'),900);
+        }
+      }else{
+        setTimeout(()=>{
+          first.classList.remove('flip');
+          second.classList.remove('flip');
+          reset();
+        },800);
+      }
+    }
+  });
+
+  function reset(){
+    first=null;
+    second=null;
+    lock=false;
+  }
+})();
+</script>
+
+<!-- PAGE 4 — HALAMAN INTI -->
+<div class="page" id="p4" style="background-image:url('https://i.imgur.com/OCywS8G.jpeg')">
+  <div class="overlay"></div>
+  <div class="content">
+
+    <img src="https://i.imgur.com/Sql55RP.png" 
+         style="width:160px;border-radius:18px;margin-bottom:20px">
+
+    <h1>Hi, Bi.</h1>
+
+    <p>
+      Ini versi dadakan,<br>
+      maaf ya kalau kurang bagus.<br><br>
+
+      Yah pokoknya,<br>
+      Happy Birthday 🤍
+    </p>
+
+    <button onclick="go('p5')">Next</button>
+  </div>
+</div>
+
+
+<!-- PAGE 5 — TAWARAN HADIAH -->
+<div class="page" id="p5" style="background-image:url('https://i.imgur.com/Sql55RP.png')">
+  <div class="overlay"></div>
+  <div class="content">
+
+    <p>
+      Aku punya hadiah kecil.<br><br>
+
+      Bukan soal bentuknya,<br>
+      tapi soal maknanya.<br><br>
+
+      Kamu mau nerima?
+    </p>
+
+    <div style="display:flex;gap:18px;margin-top:20px">
+      <!-- LANGSUNG KE PAGE OPSI -->
+      <button onclick="go('p8')">Mau</button>
+      <button onclick="go('p6')">Tidak</button>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- PAGE 6 — JIKA PILIH TIDAK -->
+<div class="page" id="p6" style="background-image:url('https://i.imgur.com/Sql55RP.png')">
+  <div class="overlay"></div>
+  <div class="content">
+
+    <p>
+      Nggak bisa.<br><br>
+
+      Sekali ini aja ya.<br>
+      Aku pengin kamu nerima.<br><br>
+
+      Percaya deh,<br>
+      ini tentang kamu.
+    </p>
+
+    <button onclick="go('p5')">Balik ke hadiah</button>
+  </div>
+</div>
+
+<!-- PAGE 8 — PILIHAN OPSI -->
+<div class="page" id="p8" style="background-image:url('https://i.imgur.com/qCoMsW8.jpeg')">
+  <div class="overlay"></div>
+  <div class="content">
+
+    <h2>Pilih dulu satu.</h2>
+
+    <p>
+      Kamu bisa balik kapan aja.
+    </p>
+
+    <!-- GRID OPSI -->
+    <div style="
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+      margin-top:30px;
+      width:100%;
+      max-width:420px;
+    ">
+
+      <!-- OPSI 1 -->
+      <button class="option-btn" onclick="go('p9')">
+        <div class="emoji">🖼️</div>
+        <div class="label">Kenangan</div>
+      </button>
+
+      <!-- OPSI 2 -->
+      <button class="option-btn" onclick="go('p10')">
+        <div class="emoji">🌹</div>
+        <div class="label">Flower</div>
+      </button>
+
+      <!-- OPSI 3 -->
+      <button class="option-btn" onclick="go('p11')">
+        <div class="emoji">🎵</div>
+        <div class="label">Musik</div>
+      </button>
+
+      <!-- OPSI 4 -->
+      <button class="option-btn" onclick="go('p12')">
+        <div class="emoji">✉️</div>
+        <div class="label">Surat</div>
+      </button>
+
+    </div>
+
+    <!-- KEMBALI -->
+    <button 
+      style="
+        margin-top:40px;
+        background:rgba(255,255,255,.08);
+        border:1px solid rgba(255,255,255,.2)
+      "
+      onclick="go('p4')">
+      Kembali ke halaman inti
+    </button>
+
+  </div>
+</div>
+
+
+<!-- STYLE KHUSUS OPSI -->
+<style>
+.option-btn{
+  background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.25);
+  border-radius:18px;
+  padding:22px 10px;
+  color:#fff;
+  cursor:pointer;
+  transition:.3s;
+}
+
+.option-btn:hover{
+  background:rgba(255,255,255,.22);
+  transform:translateY(-3px);
+}
+
+.option-btn .emoji{
+  font-size:34px;
+  margin-bottom:8px;
+}
+
+.option-btn .label{
+  font-size:20px;
+}
+</style>
+
+<!-- ================= PAGE 9 — KENANGAN ================= -->
+<div class="page" id="p9" style="background-image:url('https://i.imgur.com/CVY48dq.jpeg')">
+  <div class="overlay"></div>
+
+  <div class="content kenangan">
+
+    <h2 style="margin-bottom:40px">Kenangan Kita.</h2>
+
+    <!-- ITEM 1 -->
+    <div class="kenangan-item">
+      <div class="text">
+        <h3>Awal Bermula</h3>
+        <p>
+          Semuanya bermula jauh sebelum kami benar-benar saling melihat.<br><br>
+
+          Kami satu kelas, kelas tujuh C, semester dua.
+          Saat itu, jujur saja, aku belum benar-benar sadar
+          bahwa ada seseorang bernama kamu.<br><br>
+
+          Kami naik ke kelas delapan masih di kelas yang sama.
+          Baru di situ aku mulai menyadari,
+          ternyata ada satu orang
+          yang selama ini ada di sekitarku.<br><br>
+
+          Saat aku jadi ketua kelas,
+          kamu justru tidak sepenuhnya setuju
+          dengan caraku mengambil keputusan.<br><br>
+
+          Kita tidak langsung akur.
+          Bahkan, mungkin saat itu kamu tidak terlalu suka padaku.
+          Tapi dari situlah, tanpa aku sadari,
+          cerita ini mulai bergerak.
+        </p>
+      </div>
+      <img src="https://i.imgur.com/62NxaJo.jpeg">
+    </div>
+
+    <!-- ITEM 2 -->
+    <div class="kenangan-item">
+      <div class="text">
+        <h3>Jeda & Pertemuan Ulang</h3>
+        <p>
+          Di kelas sembilan,
+          kamu mengajakku bergabung ke sebuah organisasi
+          bernama Tahta Mataram.<br><br>
+
+          Itu terjadi sebelum kisah kami benar-benar dimulai.<br><br>
+
+          Setelahnya, aku keluar,
+          kita lulus,
+          dan sempat tidak saling bertemu.<br><br>
+
+          Sampai suatu hari di kelas sepuluh,
+          kamu menghubungiku lagi.<br><br>
+
+          Kamu bertanya hal sederhana:
+          mau ikut Tahta Mataram lagi atau tidak.<br><br>
+
+          Dari obrolan itu,
+          pertemuan kami kembali terjadi.
+        </p>
+      </div>
+      <img src="https://i.imgur.com/Be9n020.jpeg">
+    </div>
+
+    <!-- ITEM 3 -->
+    <div class="kenangan-item">
+      <div class="text">
+        <h3>Awal Jadian</h3>
+        <p>
+          Tahun 2019,
+          saat kami kelas sebelas,
+          kami akhirnya memutuskan untuk bersama.<br><br>
+
+          Itu adalah awal dari hubungan kami.<br><br>
+
+          Tahun pertama bukan tahun yang mudah.
+          Ada luka,
+          ada salah paham,
+          dan ada kejadian yang membuatku sangat terluka.<br><br>
+
+          Malam sebelum trip pertama kami,
+          di saat aku baru saja datang untuk meminta maaf
+          dan mengajak memperbaiki keadaan,
+          ternyata kamu masih terhubung dengan masa lalumu.<br><br>
+
+          Dari situ,
+          aku memilih pergi.
+          Aku meminta putus.<br><br>
+
+          Bukan karena tidak sayang,
+          tapi karena aku belum tahu
+          bagaimana cara menghadapi rasa kecewa itu.
+        </p>
+      </div>
+      <img src="https://i.imgur.com/AN4ehbL.jpeg">
+    </div>
+
+    <!-- ITEM 4 -->
+    <div class="kenangan-item">
+      <div class="text">
+        <h3>Tahun Bertahan</h3>
+        <p>
+          Tahun kedua datang bersamaan dengan pandemi.<br><br>
+
+          Aku mulai kuliah, semuanya serba online.
+          Kamu saat itu belum bekerja.<br><br>
+
+          Setiap hari kamu datang ke rumahku.
+          Menemaniku kuliah.
+          Membantuku mengerjakan tugas.<br><br>
+
+          Di masa itu,
+          aku tahu aku tidak selalu bersikap baik.
+          Kadang aku keras,
+          kadang aku melukai tanpa sadar.<br><br>
+
+          Tapi kamu tetap ada.<br><br>
+
+          Trip pertama kami akhirnya terjadi.
+          Ke pantai.
+          Sederhana,
+          tapi sangat membekas.
+        </p>
+      </div>
+      <img src="https://i.imgur.com/cQeMqZA.jpeg">
+    </div>
+
+    <!-- ITEM 5 -->
+    <div class="kenangan-item">
+      <div class="text">
+        <h3>Tahun-Tahun Berjalan</h3>
+        <p>
+          Tahun-tahun ini berjalan tanpa banyak kata.<br><br>
+
+          Tidak semua momen bisa aku ceritakan dengan detail.<br><br>
+
+          Tapi kami tetap bersama,
+          menjalani hari demi hari,
+          dengan caranya masing-masing.<br><br>
+
+          Tidak selalu bahagia,
+          tapi nyata.
+        </p>
+      </div>
+      <img src="https://i.imgur.com/QFVWMg8.jpeg">
+    </div>
+
+    <!-- ITEM 6 -->
+    <div class="kenangan-item">
+      <div class="text">
+        <h3>Kehangatan Keluarga</h3>
+        <p>
+          Tahun 2023,
+          orang tuaku pergi haji.<br><br>
+
+          Saat Idul Adha,
+          aku tidak punya keluarga untuk ditemani.<br><br>
+
+          Kamu membawaku ke rumahmu.<br><br>
+
+          Keluargamu menerimaku dengan sangat baik.
+          Hangat.
+          Tulus.<br><br>
+
+          Hari itu,
+          aku merasa tidak sendirian.
+        </p>
+      </div>
+      <img src="https://i.imgur.com/6OLShBZ.jpeg">
+    </div>
+
+    <!-- ITEM 7 -->
+    <div class="kenangan-item">
+      <div class="text">
+        <h3>Kenangan Tak Direncanakan</h3>
+        <p>
+          Tahun 2024,
+          ada satu kenangan yang terjadi tanpa rencana.<br><br>
+
+          Kami pergi ke Semarang
+          hanya untuk mengambil barang dan motor di kos.<br><br>
+
+          Kami naik kereta berdua.<br><br>
+
+          Aku memaksamu berhenti sejenak.
+          Aku ingin foto.<br><br>
+
+          Tanpa vendor,
+          tanpa persiapan,
+          tanpa make up yang benar-benar siap.<br><br>
+
+          Kami mencari tempat dadakan,
+          pakai baju adat,
+          dan mengabadikan momen itu begitu saja.<br><br>
+
+          Setelah Lebaran,
+          di tahun yang sama,
+          kami memutuskan berpisah.
+        </p>
+      </div>
+      <img src="https://i.imgur.com/xu0GnZu.jpeg">
+    </div>
+
+    <!-- ITEM 8 -->
+    <div class="kenangan-item">
+      <div class="text">
+        <h3>Tetap Baik</h3>
+        <p>
+          Tahun 2025,
+          kami tidak lagi bersama,
+          tapi tetap berhubungan baik.<br><br>
+
+          Kami masih sering bertemu.
+          Masih sering menghadiri undangan bersama.<br><br>
+
+          Masih bisa duduk dan mengobrol
+          tanpa saling melukai.<br><br>
+
+          Tidak semua hubungan harus berakhir dengan benci.
+          Ada yang berubah bentuk,
+          tapi tetap berarti.
+        </p>
+      </div>
+      <img src="https://i.imgur.com/Pr4yk1q.jpeg">
+    </div>
+
+    <!-- PENUTUP -->
+    <div class="penutup-kenangan">
+      <p>
+        Semua ini pernah nyata.<br><br>
+
+        Dengan tawa,
+        luka,
+        kesabaran,
+        dan kesetiaan.<br><br>
+
+        Dan itu akan selalu menjadi
+        bagian dari perjalanan hidupku.
+      </p>
+    </div>
+
+    <button onclick="go('p8')" class="small">kembali</button>
+
+  </div>
+</div>
+
+<!-- ================= CSS KENANGAN ================= -->
+<style>
+.kenangan{
+  align-items:flex-start;
+  text-align:left;
+}
+
+.kenangan-item{
+  display:flex;
+  gap:28px;
+  margin-bottom:70px;
+}
+
+.kenangan-item .text{
+  flex:1;
+}
+
+.kenangan-item h3{
+  font-size:26px;
+  margin-bottom:16px;
+}
+
+.kenangan-item p{
+  font-size:20px;
+  line-height:1.9;
+}
+
+.kenangan-item img{
+  width:100%;
+  max-width:420px; /* 🔥 FOTO GEDE */
+  height:auto;
+  border-radius:16px;
+  box-shadow:0 12px 35px rgba(0,0,0,.45);
+}
+
+/* MOBILE */
+@media(max-width:768px){
+  .kenangan-item{
+    flex-direction:column-reverse;
+  }
+
+  .kenangan-item img{
+    max-width:100%;
+  }
+}
+
+.penutup-kenangan{
+  margin:80px 0 120px;
+  text-align:center;
+  font-size:22px;
+}
+</style>
+
+
+
+<!-- ================= BLOK 4 OPSI LANJUTAN ================= -->
+
+<style>
+/* ================= OPSI PAGE ================= */
+.option-page{
+  position:fixed;
+  inset:0;
+  display:none;
+  background-size:cover;
+  background-position:center;
+  overflow-y:auto;
+}
+
+.option-page.active{
+  display:block;
+}
+
+.option-page .overlay{
+  position:absolute;
+  inset:0;
+  background:rgba(0,0,0,.55);
+  pointer-events:none;
+}
+
+.option-wrap{
+  position:relative;
+  z-index:2;
+  max-width:720px;
+  margin:auto;
+  padding:60px 20px 120px;
+  text-align:center;
+}
+
+.option-wrap h2{
+  font-size:34px;
+  margin-bottom:26px;
+}
+
+.option-wrap p{
+  font-size:22px;
+  line-height:1.9;
+  text-align:justify;
+  margin-bottom:26px;
+}
+
+/* ================= IMAGE ================= */
+.option-image{
+  width:100%;
+  max-width:520px;
+  margin:30px auto;
+  display:block;
+  border-radius:18px;
+  box-shadow:0 15px 45px rgba(0,0,0,.55);
+}
+
+/* ================= NOTE ================= */
+.note-list{
+  text-align:left;
+  max-width:520px;
+  margin:30px auto;
+  font-size:21px;
+  line-height:1.8;
+}
+
+/* ================= VIDEO ================= */
+.video-wrap{
+  width:100%;
+  max-width:560px;
+  aspect-ratio:16/9;
+  margin:30px auto;
+}
+
+.video-wrap iframe{
+  width:100%;
+  height:100%;
+  border-radius:16px;
+}
+
+/* ================= SURAT ================= */
+#envelope{
+  margin:30px auto;
+  cursor:pointer;
+}
+
+#envelope img{
+  width:200px;
+}
+
+#letter{
+  display:none;
+  background:#f4f1ec;
+  color:#222;
+  padding:28px;
+  border-radius:14px;
+  line-height:1.9;
+  max-width:680px;
+  margin:30px auto;
+  box-shadow:0 12px 45px rgba(0,0,0,.45);
+  text-align:justify;
+}
+
+/* ================= STATUS OPSI ================= */
+.option-btn.opened{
+  background:rgba(30,80,160,.75);
+  border:1px solid rgba(120,170,255,.6);
+  box-shadow:0 0 14px rgba(80,130,255,.55);
+}
+</style>
+
+<!-- 🌹 OPSI 2 — FLOWER -->
+<div class="option-page" id="p10" style="background-image:url('https://i.imgur.com/2xTIhSH.jpeg')">
+  <div class="overlay"></div>
+  <div class="option-wrap">
+
+    <h2>Mawar Hitam.</h2>
+
+    <img class="option-image" src="https://i.imgur.com/rHsGQNW.jpeg">
+
+    <p>
+Aku pilih mawar hitam
+karena nggak semua cinta
+harus terang untuk jadi indah.
+    </p>
+
+    <div class="note-list">
+      • Kesetiaan: kamu bertahan tanpa banyak tuntutan<br>
+      • Keteguhan: kamu tetap ada walau diuji<br>
+      • Kedalaman rasa: kamu mencinta tanpa ribut<br>
+      • Keheningan yang kuat: diam tapi nyata
+    </div>
+
+    <p>
+Mawar ini bukan tentang gelap.
+Tapi tentang keteguhan.
+    </p>
+
+    <button onclick="markOpen('p10')">Balik ke opsi</button>
+  </div>
+</div>
+
+<!-- 🎵 OPSI 3 — MUSIK -->
+<div class="option-page" id="p11" style="background-image:url('https://i.imgur.com/OCywS8G.jpeg')">
+  <div class="overlay"></div>
+  <div class="option-wrap">
+
+    <h2>Lagu Kita.</h2>
+
+    <div class="video-wrap">
+      <iframe src="https://www.youtube.com/embed/7w25WGCWmow" allowfullscreen></iframe>
+    </div>
+
+    <p>
+Kamu pernah bilang,
+lagu ini tentang aku.
+
+Jadi aku simpan lagu ini
+sebagai lagu kita.
+
+Tentang menunggu,
+tentang rasa yang nggak ribut,
+tapi terus ada.
+    </p>
+
+    <button onclick="markOpen('p11')">Balik ke opsi</button>
+  </div>
+</div>
+
+<!-- ✉️ OPSI 4 — SURAT -->
+<div class="option-page" id="p12" style="background-image:url('https://i.imgur.com/gxnkzMG.jpeg')">
+  <div class="overlay"></div>
+  <div class="option-wrap">
+
+    <h2>Happy Birthday</h2>
+
+    <div id="envelope" onclick="openLetter()">
+      <img src="https://i.imgur.com/euu0Zvl.png">
+    </div>
+
+    <div id="letter">
+Happy birthday, Bi.
+
+Terima kasih sudah bertahan sejauh ini.
+Terima kasih sudah mencintaiku
+dengan cara yang begitu setia,
+sabar,
+dan penuh ketulusan.
+
+Aku tahu tidak semua perjalanan mudah,
+dan tidak semua keadaan berpihak.
+Tapi kamu tetap memilih untuk ada,
+tetap memilih untuk mencinta,
+bahkan ketika itu tidak sederhana.
+
+Di hari ulang tahunmu ini,
+aku berdoa semoga Tuhan selalu menjaga langkahmu.
+Semoga hatimu dikuatkan,
+pikiranmu ditenangkan,
+dan hidupmu dipenuhi hal-hal baik
+yang sering kali tidak kamu minta,
+tapi kamu pantas dapatkan.
+
+Semoga apa pun yang terjadi di masa depan,
+di antara kita,
+itu semua adalah jalan terbaik
+menurut Tuhan.
+
+Terima kasih ya, Bi.
+Terima kasih sudah menjadi seseorang
+yang mencinta dengan sungguh-sungguh.
+
+Aku tahu,
+tidak semua orang mampu bertahan
+di situasi yang tidak pasti.
+
+Tapi kamu tetap ada.
+Tetap setia.
+Tetap memilih untuk mencinta
+meski tidak selalu mudah.
+
+Apapun yang terjadi di masa depan,
+di antara kita,
+aku percaya
+itu pasti yang terbaik
+menurut Tuhan.
+    </div>
+
+    <button onclick="markOpen('p12')">Kembali</button>
+  </div>
+</div>
+
+<!-- 🖤 PENUTUP -->
+<div class="option-page" id="p13" style="background-image:url('https://i.imgur.com/CVY48dq.jpeg')">
+  <div class="overlay"></div>
+  <div class="option-wrap">
+    <p>
+Terima kasih
+sudah meluangkan waktu
+untuk membuka semuanya.
+
+Tidak semua cerita harus dijelaskan.
+
+Ada yang cukup dipahami
+dengan tenang.
+    </p>
+
+    <button onclick="go('p4')">Kembali ke menu inti</button>
+  </div>
+</div>
+
+<script>
+function openLetter(){
+  document.getElementById('envelope').style.display='none';
+  document.getElementById('letter').style.display='block';
+}
+
+function markOpen(page){
+  document.querySelectorAll('.option-page').forEach(p=>p.classList.remove('active'));
+  go('p8');
+
+  document.querySelectorAll('.option-btn').forEach(btn=>{
+    if(btn.dataset.target === page){
+      btn.classList.add('opened');
+    }
+  });
+}
+</script>
+
+</body>
+</html>
